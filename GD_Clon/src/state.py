@@ -24,9 +24,8 @@ import numpy as np
 # Construye ruta hacia la carpeta de resultados
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 
-# Rangos reales del estado en bruto (LOG.md, sección 7)
-DX_MAX = 800                # distancia horizontal máxima (FOV)
-SIZE_RANGE = (20, 80)       # ancho y alto de los obstáculos
+# Rangos reales del estado en bruto 
+DX_MAX = 800                # dx cuando no hay obstáculo 
 Y_MAX = 153                 # altura máxima de un salto
 VY_RANGE = (-18, 18)        # rango de velocidad vertical
 
@@ -155,7 +154,7 @@ def collect_states(env, n_episodes, jump_prob=0.03, seed=0):
 def synthetic_states(n, seed=0):
     rng = np.random.default_rng(seed)
     return np.column_stack([
-        rng.uniform(0, DX_MAX, n),
+        rng.uniform(-120, 640, n),
         rng.choice([20, 40, 60, 80], n),
         rng.choice([20, 40, 60, 80], n),
         rng.uniform(0, Y_MAX, n),

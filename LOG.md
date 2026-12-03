@@ -17,7 +17,7 @@ Este archivo es la fuente de verdad del proyecto. Lo leen las personas del equip
 - **Método (README inicial, prioritario sobre la propuesta):** aprendizaje por refuerzo con SARSA(λ), es decir, SARSA con trazas de elegibilidad. Encaja en "Interaction-Based Learning" del temario.
 - **Propuesta de trabajo (PDF):** habla de visión por computador, aprendizaje no supervisado con redes neuronales, clustering y búsqueda. El README concretó el método. Se cubre la parte no supervisada con clustering de estados y se descartan de momento redes neuronales y visión (ver sección 3).
 - **Juego base:** clon en Python de Ansh Singh (licencia MIT, https://github.com/AnshSingh16/Geometry_dash_clone_game), en `GD_Clon/`. Su código está en `GD_Clon/src/`.
-- **Entregables (a confirmar con el enunciado):** un ejecutable y una memoria con metodología, datos y resultados.
+- **Entregables:** un ejecutable y una memoria con metodología, datos y resultados.
 - **Objetivos de la propuesta que hay que cumplir:** (1) un agente que decida cuándo saltar, (2) entrenar y comparar estrategias para maximizar el progreso, con niveles de dificultad creciente, (3) evaluar la generalización a disposiciones de obstáculos nuevas. Objetivo mínimo: completar al menos un nivel sin intervención humana.
 
 ## 2. Equipo y reparto (sorteo al azar)
@@ -40,11 +40,13 @@ Dependencias: el agente (2) y el entrenamiento (4) necesitan el entorno (1) y la
 
 | Fecha | Quién | Decisión | Motivo |
 |---|---|---|---|
-| 2026-11-29 | Grupo | Reparto por sorteo: Estel (entorno), Under (agente), Daniel (discretización y clustering), Jaime (niveles, entrenamiento, evaluación y entrega) | Un responsable por archivo, trabajo en paralelo y pocos conflictos de Git |
+
 | 2026-11-21 | Grupo | Juego base: clon de Ansh Singh (MIT) en `GD_Clon/` | Acceso al estado interno, simple, niveles en `.json` |
 | 2026-11-21 | Daniel | `pygame-ce` en lugar de `pygame` | `pygame` 2.6.1 no compila en Python reciente |
 | 2026-11-21 | Daniel | Incluir clustering de estados (aprendizaje no supervisado) | Cubrir el apartado no supervisado de la propuesta; método concreto por decidir; se comparará con la discretización simple |
 | 2026-11-21 | Grupo | Descartar de momento redes neuronales y visión por computador | El estado interno ya está disponible, el estado es pequeño y las redes aún no están en el temario; se retomarán solo si sobra tiempo |
+| 2026-11-29 | Grupo | Reparto por sorteo: Estel (entorno), Under (agente), Daniel (discretización y clustering), Jaime (niveles, entrenamiento, evaluación y entrega) | Un responsable por archivo, trabajo en paralelo y pocos conflictos de Git |
+| 2026-12-03 | Daniel | K-means implementado a mano con numpy, sin scikit-learn; clustering gerárquico descartado  | Evitar una dependencia nueva |
 
 
 ## 4. Contrato entre piezas (PROPUESTA, pendiente de confirmar por el grupo)
@@ -62,13 +64,14 @@ GD_Clon/
   results/      tablas aprendidas, CSV de entrenamientos y gráficas
 ```
 
-Los módulos nuevos van en `src/` porque el juego importa `settings`, `player`, `level`, etc. directamente, así que hay que ejecutarlo desde `GD_Clon/src`.
+Los módulos nuevos van en `src/` porque el juego importa `settings`, `player`, `level`, etc. desde su misma carpeta. Las rutas a niveles y resultados deben construirse a partir de __file__ (como hace state.py con RESULTS_DIR), no de la carpeta desde la que se lance el script
 
 ### 4.2 Flujo de un entrenamiento
 
 ```python
 env = GDEnv("../levels/train/nivel_a.json", seed=0)
 agent = SarsaLambdaAgent(alpha=..., gamma=..., lam=..., epsilon=...)
+discretize = Discretizer("bins")    # o "kmeans" tras discretize.fit(datos, k)
 for episodio in range(N):
     raw = env.reset()
     s = discretize(raw)
@@ -112,8 +115,8 @@ Si no hay ningún obstáculo por delante, `dx = 800`, `w = 0`, `h = 0`.
 
 ### 4.6 Discretización (`state.py`, Daniel)
 
-- `discretize(raw) -> clave hashable` (un entero o una tupla) que usa el agente como índice de su tabla. Dos modos intercambiables: intervalos simples y clustering.
-- Funciones para recoger datos de partidas, ajustar el clustering y guardar o cargar lo ajustado (en `results/`).
+- Clase `Discretizer` (en `state.py`) que se usa como una función: `disc = Discretizer(modo)` y `disc(raw)` devuelve una clave hashable: una tupla de 5 enteros en el modo `bins` y un entero entre 0 y k−1 en el modo `kmeans`. El modo `kmeans` se ajusta antes con `disc.fit(datos, k)` o se carga con `disc.load(nombre)`.
+- Funciones: `collect_states(env, n_episodes)` (recoge estados con una política aleatoria), `synthetic_states(n)` (estados inventados para pruebas), `quality` (trazas de SW y SB), `save` y `load` (en `results/`).
 
 ### 4.7 Agente (`agent.py`, Under)
 
@@ -152,20 +155,23 @@ Si no hay ningún obstáculo por delante, `dx = 800`, `w = 0`, `h = 0`.
 ### Daniel: discretización y clustering (`state.py`)
 **Qué hay que hacer**
 1. Función `discretize` con el modo de intervalos simples y el modo de clustering (4.6).
-2. Recoger datos de partidas (con un agente aleatorio o una regla fija sencilla) y ajustar el clustering. K-means y el clustering jerárquico están en el temario (tema 3). Método y número de clusters por decidir.
-3. Evaluar la calidad del agrupamiento, por ejemplo con las matrices de dispersión SW y SB del temario (tema 2), y comparar los dos modos.
+2. Recoger datos de partidas (con un agente aleatorio o una regla fija sencilla) y ajustar el clustering. K-means está en el temario (tema 3). Número de clusters por decidir.
+3. Evaluar la calidad del agrupamiento, por ejemplo con las matrices de dispersión SW y SB del temario (tema 2), y comparar los dos modos. La comparación del rendimiento del agente con cada modo la ejecuta Jaime; Daniel aporta los dos modos y la métrica SW/SB.
 4. Guardar y cargar el clustering ajustado.
 
-**Puede empezar ya** con estados de ejemplo inventados dentro de los rangos reales (dx entre 0 y 800, w y h entre 20 y 80, y entre 0 y 153) y con el modo de intervalos.
+**Puede empezar ya** con estados de ejemplo inventados dentro de los rangos reales (dx entre -120 y 640, w y h entre 20 y 80, y entre 0 y 153) y con el modo de intervalos.
 **Hecho cuando:** `discretize` devuelve una clave estable para cualquier estado en bruto y se puede cambiar de modo sin tocar el resto del código.
 **Memoria:** sección sobre la representación del estado y el clustering, con la comparación de ambos modos.
+
+**Estado** (2026-11-30): hecho el modo bins, el k-means con numpy, la métrica SW/SB, guardar/cargar, collect_states y synthetic_states. Pendiente: probar con el entorno real, elegir k y probar con y sin reescalar. Valores provisionales de bins: dx cada 40 px, y cada 20 px, vy cada 6, w y h en decenas.
 
 ### Jaime: niveles, entrenamiento, evaluación y entrega
 **Qué hay que hacer**
 1. **Niveles:** crear `.json` nuevos con la misma estructura que los originales (`name`, `music`, `bg_color`, `spawns` con `x`, `w`, `h`, `kind`) en `levels/train/` y `levels/test/`, con dificultad creciente y niveles de prueba distintos de los de entrenamiento. `Obstacle` limita `w` y `h` a 20–80. Comprobar que cada nivel es superable.
 2. **`train.py`:** el bucle de 4.2, con los hiperparámetros configurables, semillas, y registro de cada entrenamiento en un CSV en `results/`.
 3. **`evaluate.py`:** evaluar con ε = 0 en niveles de entrenamiento y de prueba, comparar configuraciones, y generar las gráficas (curvas de aprendizaje, % de nivel completado, tasa de éxito). Incluir agentes de referencia (aleatorio y regla fija) para tener con qué comparar.
-4. **`demo.py` y ejecutable:** demo con ventana que carga lo aprendido y muestra al agente jugando; empaquetarla con PyInstaller (los recursos de `assets` y `levels` hay que incluirlos con `--add-data` y leerlos con rutas que funcionen empaquetado) y probar el `.exe` fuera de la carpeta del proyecto.
+Incluir la comparación entre los modos de discretización bins y kmeans: mismos α, γ, λ, ε, episodios, semillas y niveles, cambiando solo la representación del estado, y con varios valores de k y de tamaño de intervalo. Medir % medio de nivel completado, tasa de éxito y episodios hasta completar el nivel, tanto en niveles de entrenamiento como de prueba (para ver cuál generaliza mejor). Flujo: Daniel recoge estados con collect_states y ajusta y guarda el clustering con fit y save, y Jaime lo carga con load en train.py (modo kmeans).
+4. **`demo.py` y ejecutable:** demo con ventana que carga lo aprendido y muestra al agente jugando; empaquetarla con PyInstaller (los recursos de `assets` y `levels` hay que incluirlos con `--add-data` y leerlos con rutas que funcionen empaquetado) y probar el `.exe` fuera de la carpeta del proyecto. Incluir LICENSE.txt junto al ejecutable (exige la licencia MIT).
 5. **README y `LOG.md`:** mantenerlos al día y recordar al resto que anoten sus decisiones y experimentos.
 
 **Notas sobre los niveles (cálculos a mano a partir de `settings.py`; conviene confirmarlos con una prueba):**
@@ -186,13 +192,15 @@ Si no hay ningún obstáculo por delante, `dx = 800`, `w = 0`, `h = 0`.
 | 3 | Recompensa | Propuesta en 4.5 | Abierta |
 | 4 | Condición de nivel completado | Propuesta en 4.5 | Abierta |
 | 5 | Una decisión por frame o solo cuando está en el suelo | Por frame es lo más simple (propuesta base) | Abierta |
-| 6 | Método de clustering y número de clusters | K-means o jerárquico | Abierta (Daniel) |
+| 6 | Método de clustering| K-means o jerárquico | Cerrada (Daniel) |
 | 7 | Tratamiento de las escalas de las variables antes del clustering | Por decidir (en k-means la distancia depende de la escala) | Abierta (Daniel) |
 | 8 | Tipo de traza de elegibilidad | Acumulativa o de reemplazo | Abierta (Under) |
 | 9 | Qué niveles se usan para entrenar y cuáles para probar, y si se usa la generación aleatoria con semilla | Por decidir | Abierta (Jaime) |
 | 10 | Método de trabajo con Git | Ramas por persona con pull requests, ramas por persona con unión por una sola persona, o todos en `main` | Abierta |
 | 11 | Quién ensambla la memoria y escribe introducción y conclusiones | Por decidir | Abierta |
 | 12 | Estructura de carpetas y convención de commits en inglés | Propuesta en 4.1 y en la sección 0 | Abierta |
+| 13 | Qué estrategias se comparan en los experimentos | Valores de λ, α y ε; intervalos frente a clustering; valores de k; agentes de referencia (aleatorio y regla fija) | Abierta |
+| 14 | Número de clusters (k) | Probar varios valores y comparar con la métrica SW/SB y con el rendimiento del agente | Abierta (Daniel) |
 
 ## 7. Datos del entorno (juego original)
 
@@ -204,6 +212,13 @@ Si no hay ningún obstáculo por delante, `dx = 800`, `w = 0`, `h = 0`.
 - Tras el último obstáculo del `.json`, el juego genera obstáculos aleatorios (separados 400–600 px, de tamaño y tipo al azar) con `random` sin semilla. En el mismo frame en que se agota la lista aparece ya uno aleatorio.
 - No existe condición de victoria en el código original. La puntuación del juego es `distancia // 30`.
 - El récord se guarda en `highscore.txt`, que está en el `.gitignore`.
+- Obstáculos: `Obstacle` limita ancho y alto a 20–80 px. En los niveles los obstáculos miden 40×40 y los aleatorios, 40/50/60 en cada dimensión.
+- Salto (calculado a mano a partir de `settings.py`): altura máxima 153 px, ≈35 frames en el aire, ≈175 px recorridos. Cada salto dura ≈35 frames.
+- Velocidad vertical: −18 solo existe en el instante de saltar, antes de actualizar. Tras cada frame se observa entre −17 y +16, y vale 0 en el suelo.
+- Altura del jugador sobre el suelo (`y` del estado): de 0 a 153 px.
+- Aparición de obstáculos: `Level.update` usa `WIDTH = 800` fijo (no el 1000 de `settings.py`), así que un obstáculo aparece a ≈795 px del borde izquierdo de la pantalla.
+- Rango real de `dx` (borde derecho del jugador al borde izquierdo del siguiente obstáculo): de ≈−(w+40), es decir ≈−120 como mínimo, mientras se solapan, hasta ≈630–640 cuando el obstáculo acaba de aparecer. El valor 800 solo se usa como marcador cuando no hay ningún obstáculo por delante.
+- Un salto en el aire no tiene efecto: solo se puede saltar con `on_ground`.
 
 ## 8. Reglas de trabajo
 
@@ -217,12 +232,21 @@ Si no hay ningún obstáculo por delante, `dx = 800`, `w = 0`, `h = 0`.
 
 | Fecha | Quién | Archivo | Cambio |
 |---|---|---|---|
-| 2026-11-30 | Dani | `LOG.md` | Actualizado con las tareas repartidas |
-| 2026-11-22 | Dani | `GD_Clon/requirements.txt` | `pygame-ce`, `numpy`, `matplotlib` |
-| 2026-11-22 | Dani | `LOG.md` | Añadido LOG para guardar cambios y decisiones |
-| 2026-11-22 | Dani | `SETUP.md` | Añadido SETUP con instrucciones para empezar |
+| Fecha | Quién | Archivo | Cambio |
+|---|---|---|---|
+| 2026-11-21 | Daniel | `.gitignore` | Añadido: `.venv/`, `__pycache__/`, `*.pyc`, `.vscode/`, `build/`, `dist/`, `*.spec`, `highscore.txt` |
+| 2026-11-21 | Daniel | `GD_Clon/LICENSE.txt` | Añadido: licencia MIT del juego base (el repo original no la traía) |
+| 2026-11-22 | Daniel | `GD_Clon/requirements.txt` | `pygame-ce`, `numpy`, `matplotlib` |
+| 2026-11-22 | Daniel | `SETUP.md` | Añadido: instrucciones de puesta en marcha |
+| 2026-11-22 | Daniel | `LOG.md` | Creado para guardar decisiones y cambios |
+| 2026-11-30 | Daniel | `LOG.md` | Ampliado con tareas, contrato y decisiones abiertas |
+| 2026-12-03 | Daniel | `GD_Clon/src/state.py` | Archivo nuevo: `Discretizer` (modos bins y kmeans), `collect_states`, `synthetic_states` |
+| 2026-12-03 | Daniel | `LOG.md` | Actualizado |
 
 ## 10. Experimentos
+
+- En 'Representación del estado' anotar el modo y sus parámetros (p. ej. bins dx=40 y=20 vy=6 o kmeans k=16). En 'Resultado', el % medio de nivel completado y si se completó.
+- Para comparar bins y kmeans, repetir el mismo entrenamiento (mismos α, γ, λ, ε, episodios, semilla y nivel) cambiando solo la columna "Representación del estado".
 
 | Fecha | Quién | Nivel | α | γ | λ | ε | Episodios | Semilla | Representación del estado | Resultado |
 |---|---|---|---|---|---|---|---|---|---|---|
