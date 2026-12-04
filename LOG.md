@@ -40,7 +40,6 @@ Dependencias: el agente (2) y el entrenamiento (4) necesitan el entorno (1) y la
 
 | Fecha | Quién | Decisión | Motivo |
 |---|---|---|---|
-
 | 2026-11-21 | Grupo | Juego base: clon de Ansh Singh (MIT) en `GD_Clon/` | Acceso al estado interno, simple, niveles en `.json` |
 | 2026-11-21 | Daniel | `pygame-ce` en lugar de `pygame` | `pygame` 2.6.1 no compila en Python reciente |
 | 2026-11-21 | Daniel | Incluir clustering de estados (aprendizaje no supervisado) | Cubrir el apartado no supervisado de la propuesta; método concreto por decidir; se comparará con la discretización simple |
@@ -230,8 +229,6 @@ Incluir la comparación entre los modos de discretización bins y kmeans: mismos
 
 ## 9. Cambios en el código
 
-| Fecha | Quién | Archivo | Cambio |
-|---|---|---|---|
 | Fecha | Quién | Archivo | Cambio |
 |---|---|---|---|
 | 2026-11-21 | Daniel | `.gitignore` | Añadido: `.venv/`, `__pycache__/`, `*.pyc`, `.vscode/`, `build/`, `dist/`, `*.spec`, `highscore.txt` |
